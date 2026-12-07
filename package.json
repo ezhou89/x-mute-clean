@@ -1,0 +1,40 @@
+{
+  "name": "x-mute",
+  "version": "0.1.0",
+  "description": "Mute X users who reply with configured keywords to configured accounts",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0 <23"
+  },
+  "bin": {
+    "x-mute": "./dist/cli/index.js"
+  },
+  "scripts": {
+    "build": "tsc && node -e \"require('fs').cpSync('src/store/schema.sql','dist/store/schema.sql')\"",
+    "dev": "tsx src/cli/index.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json",
+    "lint": "eslint . && knip"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.5.0",
+    "js-yaml": "^4.1.0",
+    "twitter-api-v2": "^1.29.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/better-sqlite3": "^7.6.11",
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^22.9.0",
+    "eslint": "^9.39.5",
+    "knip": "^6.52.0",
+    "msw": "^2.6.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.0.3"
+  }
+}

@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+
+# Local state — holds live OAuth tokens with mute/block write scope
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+!.env.example
+
+# Personal config: watched accounts and keyword rules
+rules.yaml
+
+.DS_Store
+*.log

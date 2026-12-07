@@ -1,0 +1,64 @@
+# Copy to rules.yaml and edit. rules.yaml is gitignored.
+#
+# Watching multiple lightning rods: accounts that share the same keyword+exclude
+# set are packed into one search query as (to:a OR to:b) … within 512 chars.
+
+watched:
+  - username: exampleaccount
+    keywords: ["reset pls", "reset please", "reset plz", "pls reset", "please reset", "codex reset"]
+    # Sharp: auto-mute on match alone when scoring is on.
+    # "reset pls" met the ≥90%/n≥10 bar; "reset please" (~88%) and
+    # "please reset" (~89%) are kept sharp as a coverage trade-off.
+    sharp: ["reset pls", "reset please", "please reset"]
+    exclude:
+      - "my codex reset"
+      - "used my"
+      - "banked"
+      - "rolled back"
+      - "expired"
+      - "expires"
+      - "didn't get"
+      - "did not get"
+      - "never got"
+      - "missing"
+      # Suggested from labeled L FPs under three-phrase sharp (0 B lost on that week):
+      - "business"
+      - "used the reset"
+      - "after the reset"
+    action: mute
+  # Uncomment a second rod with the same phrases to enable cross-rod signals:
+  # - username: anotherlightningrod
+  #   keywords: ["reset pls", "reset please", "reset plz", "pls reset", "please reset", "codex reset"]
+  #   sharp: ["reset pls", "reset please", "please reset"]
+  #   exclude: ["my codex reset", "used my", "banked", "rolled back", "expired", "expires", "didn't get", "did not get", "never got", "missing", "business", "used the reset", "after the reset"]
+  #   action: mute
+
+pollIntervalSeconds:
+  min: 120
+  max: 3600
+
+limits:
+  maxActionsPerCycle: 25
+  maxActionsPerHour: 100
+  maxSpendUsdPerDay: 5.00
+
+# Phase 1 scoring. Off by default when this block is omitted; this example turns it on.
+# With phrase tiers:
+#   sharp phrase alone → auto-mute (phraseMatchSharp >= mute threshold)
+#   broad phrase alone → review; broad + strong signal → auto-mute
+scoring:
+  enabled: true
+  weights:
+    phraseMatch: 1          # broad
+    phraseMatchSharp: 3     # sharp (= mute threshold)
+    authorDuplicate: 2
+    swarmDuplicate: 2
+    crossRod: 2
+    fastReply: 1
+  thresholds:
+    mute: 3
+    review: 1
+  fastReplySeconds: 30
+  swarmMinAuthors: 3
+  signalRetentionDays: 14
+  notSpamCooldownDays: 30
