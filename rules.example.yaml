@@ -21,7 +21,7 @@ watched:
       - "did not get"
       - "never got"
       - "missing"
-      # Suggested from labeled L FPs under three-phrase sharp (0 B lost on that week):
+      # Added from false positives found in the labeled week:
       - "business"
       - "used the reset"
       - "after the reset"
@@ -42,7 +42,7 @@ limits:
   maxActionsPerHour: 100
   maxSpendUsdPerDay: 5.00
 
-# Phase 1 scoring. Off by default when this block is omitted; this example turns it on.
+# Scoring. Off by default when this block is omitted; this example turns it on.
 # With phrase tiers:
 #   sharp phrase alone → auto-mute (phraseMatchSharp >= mute threshold)
 #   broad phrase alone → review; broad + strong signal → auto-mute
