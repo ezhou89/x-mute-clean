@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import Database from 'better-sqlite3'
@@ -219,4 +219,28 @@ describe('re-actioning after undo', () => {
     store.logAction('1', 'mute')
     expect(store.hasActioned('1')).toBe(true)
   })
+})
+
+describe('file permissions', () => {
+  it.skipIf(process.platform === 'win32')(
+    'keeps the database and its WAL sidecars readable only by the owner',
+    () => {
+      // umask 0 so SQLite would otherwise create world-readable files.
+      const previous = process.umask(0)
+      try {
+        const path = join(mkdtempSync(join(tmpdir(), 'x-mute-perms-')), 'state.db')
+        const opened = new Store(path, clock)
+        try {
+          for (const file of [path, `${path}-wal`, `${path}-shm`]) {
+            expect(existsSync(file), file).toBe(true)
+            expect(statSync(file).mode & 0o777, file).toBe(0o600)
+          }
+        } finally {
+          opened.close()
+        }
+      } finally {
+        process.umask(previous)
+      }
+    },
+  )
 })
