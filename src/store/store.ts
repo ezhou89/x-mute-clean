@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { chmodSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import Database from 'better-sqlite3'
@@ -7,6 +7,22 @@ import type { Clock } from '../clock.js'
 import type { Action } from '../config/schema.js'
 
 const SCHEMA_PATH = join(dirname(fileURLToPath(import.meta.url)), 'schema.sql')
+
+/**
+ * `state.db` holds OAuth tokens, so keep the database and its WAL sidecars
+ * readable only by the owner. Windows does not support POSIX modes, and a
+ * sidecar may not exist yet, so failures are ignored.
+ */
+function restrictToOwner(path: string): void {
+  if (process.platform === 'win32') return
+  for (const suffix of ['', '-wal', '-shm']) {
+    try {
+      chmodSync(path + suffix, 0o600)
+    } catch {
+      // Missing sidecar or a filesystem without POSIX permissions.
+    }
+  }
+}
 
 export interface Tokens {
   accessToken: string
@@ -63,6 +79,7 @@ export class Store {
     this.db.pragma('journal_mode = WAL')
     this.db.pragma('busy_timeout = 5000')
     this.db.exec(readFileSync(SCHEMA_PATH, 'utf8'))
+    restrictToOwner(path)
   }
 
   /**
