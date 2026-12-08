@@ -9,7 +9,7 @@ export function showStatus(): void {
     console.log(`spend today (UTC):  $${status.spendToday.toFixed(4)}`)
     console.log(`actions last hour:  ${status.actionsLastHour}`)
     console.log(`pending matches:    ${status.pendingMatches}`)
-    console.log(`queued blocks:      ${status.queuedBlocks}`)
+    console.log(`queued review items: ${status.queuedBlocks}`)
   } finally {
     store.close()
   }

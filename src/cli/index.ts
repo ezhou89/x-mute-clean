@@ -7,11 +7,11 @@ import { undo } from './undo.js'
 
 const USAGE = `x-mute — mute X users who reply with configured keywords
 
-  x-mute setup              authorize with X and snapshot existing mutes
+  x-mute setup              authorize with X and snapshot existing mutes and follows
   x-mute run [--live]       poll and act (dry-run unless --live)
   x-mute run --once         one cycle, then exit
   x-mute status             spend, actions, queue depth
-  x-mute undo [n]           reverse the last n actions (default 10)
+  x-mute undo [n]           unmute the last n accounts x-mute muted (default 10)
   x-mute review             approve or reject the review queue
                            (gray-zone mutes and explicit blocks)
 `

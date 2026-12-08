@@ -2,7 +2,7 @@
 
 **Auto-mute the reply spammers on the accounts you follow, everywhere you use X.**
 
-<!-- TODO: DEMO GIF — terminal running `x-mute run` (dry-run) → match log listing would mute @user (matched: "reset pls") on reply to @watchedaccount → `x-mute run --live` → `x-mute status` -->
+<!-- TODO: DEMO GIF — terminal running `x-mute run` (dry-run) → score line `score @user keyword="reset pls" tier=sharp … → mute` (when scoring is on) plus the per-cycle summary line `read · matched · acted · skipped · queued · unapplied` → `x-mute run --live` → `x-mute status` -->
 
 > **Status: unreleased.** x-mute has not yet run against live X traffic, and real-world use is unmeasured.
 
@@ -19,7 +19,7 @@ x-mute works at the account level instead. You pick a few accounts that reliably
 - **Safe by default.** Dry-run unless you pass `--live`. Per-cycle, per-hour, and daily-spend circuit breakers. Never mutes anyone you follow. Blocks always wait for your manual `review`. `x-mute undo` reverses only mutes x-mute made itself. It never touches mutes you made yourself, and it does not undo blocks.
 - **Built for pay-per-use API costs.** Your keywords go into the X search query, so X filters server-side and you only pay for likely matches. Every hit is still re-checked locally before anything is muted. See [Cost](#cost).
 
-> ⚠️ **Start narrow.** Every match is an automatic mute. A bare `reset` rule will also catch people reporting real bugs. Prefer phrases like `"reset pls"` or `"please reset"`. Broader phrases like `"codex reset"` catch more legit product talk — read a dry run's match log before going live.
+> ⚠️ **Start narrow.** With scoring off, every match is an automatic mute (with scoring on, broad phrases go to review instead). A bare `reset` rule will also catch people reporting real bugs. Prefer phrases like `"reset pls"` or `"please reset"`. Broader phrases like `"codex reset"` catch more legit product talk — read a dry run's match log before going live.
 
 ## Quickstart
 
@@ -28,7 +28,7 @@ git clone https://github.com/ezhou89/x-mute && cd x-mute
 npm ci && npm run build            # Node 22
 cp rules.example.yaml rules.yaml   # edit watched accounts + phrases
 export X_CLIENT_ID=your-client-id  # from your X developer app
-node dist/cli/index.js setup       # OAuth + snapshot your existing mutes
+node dist/cli/index.js setup       # OAuth + snapshot your existing mutes and follows
 node dist/cli/index.js run         # dry run, nothing is muted
 node dist/cli/index.js run --live  # when the matches look right
 ```
@@ -104,7 +104,7 @@ watched:
     action: mute
 ```
 
-### Scoring (Phase 1)
+### Scoring
 
 Set `scoring.enabled: true` in `rules.yaml` to combine phrase matches with
 **local behavioral signals** (no extra paid reads by default):
@@ -198,7 +198,7 @@ Run every command as `node dist/cli/index.js <command>`:
 | Command | What it does |
 | --- | --- |
 | `setup` | Authorize with X and snapshot your existing mutes and follows |
-| `run` | Poll and log what would be muted (dry run) |
+| `run` | Poll and log each cycle (dry run); with scoring on, also print a `score … → mute/review/ignore` line per keyword match |
 | `run --live` | Poll and act |
 | `run --once` | Run one poll cycle, then exit (combine with `--live` to act) |
 | `status` | Print today's spend (UTC), actions in the last hour, pending matches, and queued review items |
@@ -224,18 +224,20 @@ Environment variables:
   on breach, x-mute stops the poller and prints the reason (`HALTED: …`)
   to stderr rather than continuing.
 - **Spend circuit breaker.** A daily cost ceiling (`limits.maxSpendUsdPerDay`,
-  default **$5.00** in `rules.example.yaml`). It covers **post reads and
-  mute/block writes** for the poller. Size it from a dry run: a busy day can
+  default **$5.00** in `rules.example.yaml`). It is checked against **all recorded
+  API spend for that UTC day**: post reads, mute/block writes, user
+  lookups, and follow-list and mute-list reads, including spend recorded by
+  `setup`, `undo`, and `review`. Size it from a dry run: a busy day can
   spike (in the measured week above, the busiest day peaked around **$2.38**
   in reads+mutes on Oct 6 with narrowed phrases). When the ceiling is hit, x-mute **halts the
   poller** rather than keeping spend going — raise the limit or narrow rules,
   then restart.
 - **Follow allowlist.** x-mute never mutes someone you follow; the skip is
-  logged. This also applies when you approve items in `review`. The
+  counted under `skipped` in the cycle summary. This also applies when you approve items in `review`. The
   allowlist is refreshed only when `run` starts, and only if it is more than
   24 hours old. A long-running poller does not refresh it, so someone you
-  followed after it started is not protected until the poller restarts with
-  a stale list.
+  followed after it started is not protected until the poller is restarted
+  after the list is more than 24 hours old.
 - **Pre-existing mutes are protected.** Anyone you had already muted before
   running `setup` is recorded separately and is never touched by
   `undo`.
